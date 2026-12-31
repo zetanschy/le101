@@ -88,6 +88,20 @@ def test_connect_disconnect(follower):
     assert not follower.is_connected
 
 
+@pytest.mark.parametrize("terminal, asked", [(True, 1), (False, 0)])
+def test_mismatched_calibration_only_asks_on_a_terminal(follower, terminal, asked):
+    follower.bus.is_calibrated = False
+    follower.calibration = {"gripper": MagicMock()}
+    with (
+        patch("sys.stdin.isatty", return_value=terminal, create=True),
+        patch("sys.stdout.isatty", return_value=terminal, create=True),
+        patch("builtins.input", return_value="") as ask,
+    ):
+        follower.connect()
+    assert ask.call_count == asked
+    follower.bus.write_calibration.assert_called_once_with(follower.calibration)
+
+
 def test_get_observation(follower):
     follower.connect()
     obs = follower.get_observation()
